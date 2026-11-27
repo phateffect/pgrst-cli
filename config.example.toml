@@ -1,0 +1,20 @@
+[auth]
+issuer = "https://startgate.example.com"
+client_id = "pgrst-cli"
+
+[servers.a]
+url = "https://pgrst-a.example.com"
+proxy = "socks5h://127.0.0.1:1080"
+
+[servers.b]
+url = "https://pgrst-b.example.com"
+proxy = "socks5h://127.0.0.1:1081"
+
+[servers.c]
+url = "https://pgrst-c.example.com"
+
+[databases]
+foo = "a"
+bar = "a"
+baz = "b"
+qux = "c"

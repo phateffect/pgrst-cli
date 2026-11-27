@@ -1,0 +1,45 @@
+[package]
+name = "pgrst-cli"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Auth-aware PostgREST CLI"
+license = "MIT"
+
+[lib]
+name = "pgrst"
+path = "src/lib.rs"
+
+[[bin]]
+name = "pgrst"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0"
+base64 = "0.22"
+clap = { version = "4.5", features = ["derive"] }
+fs4 = "0.13"
+futures-util = "0.3"
+jsonwebtoken = "9.3"
+libc = "0.2"
+open = "5.3"
+percent-encoding = "2.3"
+rand = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "socks", "stream"] }
+secrecy = "0.8"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+thiserror = "2.0"
+tokio = { version = "1.43", features = ["fs", "io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
+toml = "0.8"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+url = { version = "2.5", features = ["serde"] }
+
+[dev-dependencies]
+assert_cmd = "2.0"
+axum = "0.8"
+predicates = "3.1"
+rsa = "0.9"
+tempfile = "3.15"
