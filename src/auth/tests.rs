@@ -91,7 +91,7 @@ impl MockState {
     }
 
     fn issue(&self, resource: &str, nonce: Option<&str>) -> Value {
-        let database = resource.strip_prefix("urn:startgate:resource:").unwrap();
+        let database = resource.strip_prefix("urn:postgrest:resource:").unwrap();
         let now = unix_timestamp();
         let ttl = self.access_ttl.load(Ordering::SeqCst);
         let access_token = self.signing.jwt(json!({
@@ -207,7 +207,7 @@ async fn authorize_endpoint(
     if client_id != "pgrst-cli"
         || response_type != "code"
         || method != "S256"
-        || !resource.starts_with("urn:startgate:resource:")
+        || !resource.starts_with("urn:postgrest:resource:")
     {
         return Err(StatusCode::BAD_REQUEST);
     }
@@ -301,6 +301,7 @@ fn test_config(issuer: &str) -> Config {
 [auth]
 issuer = "{issuer}"
 client_id = "pgrst-cli"
+resource_prefix = "urn:postgrest:resource"
 
 [servers.local]
 url = "http://127.0.0.1:9"

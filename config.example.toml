@@ -1,6 +1,7 @@
 [auth]
-issuer = "https://startgate.example.com"
+issuer = "https://issuer.example.com"
 client_id = "pgrst-cli"
+resource_prefix = "urn:postgrest:resource"
 
 [servers.a]
 url = "https://pgrst-a.example.com"

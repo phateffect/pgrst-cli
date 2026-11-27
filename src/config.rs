@@ -23,6 +23,7 @@ pub struct Config {
 pub struct AuthConfig {
     pub issuer: Url,
     pub client_id: String,
+    pub resource_prefix: String,
 }
 
 impl AuthConfig {
@@ -115,7 +116,7 @@ impl Config {
             server: server.clone(),
             base_url: server_config.url.clone(),
             proxy: server_config.proxy.clone(),
-            resource: format!("urn:startgate:resource:{database}"),
+            resource: format!("{}:{database}", self.auth.resource_prefix),
             audience: database.to_string(),
         })
     }
@@ -148,6 +149,7 @@ impl Config {
         if self.auth.client_id.trim().is_empty() {
             return Err(AppError::invalid("auth.client_id cannot be empty"));
         }
+        validate_resource_prefix(&self.auth.resource_prefix)?;
 
         for (name, server) in &self.servers {
             validate_server(name, server)?;
@@ -189,6 +191,23 @@ pub fn config_path(
         .filter(|value| !value.is_empty())
         .ok_or_else(|| AppError::invalid("HOME is not set; cannot locate config"))?;
     Ok(PathBuf::from(home).join(".config/pgrst/config.toml"))
+}
+
+fn validate_resource_prefix(prefix: &str) -> Result<(), AppError> {
+    let url = Url::parse(prefix)
+        .map_err(|error| AppError::invalid(format!("invalid auth.resource_prefix: {error}")))?;
+    if url.scheme() != "urn"
+        || url.path().is_empty()
+        || url.path().ends_with(':')
+        || url.query().is_some()
+        || url.fragment().is_some()
+        || prefix.chars().any(char::is_whitespace)
+    {
+        return Err(AppError::invalid(
+            "auth.resource_prefix must be a URN without a trailing colon, whitespace, query, or fragment",
+        ));
+    }
+    Ok(())
 }
 
 fn validate_database_name(database: &str) -> Result<(), AppError> {
@@ -316,8 +335,9 @@ mod tests {
     fn source() -> &'static str {
         r#"
 [auth]
-issuer = "https://startgate.example.com"
+issuer = "https://issuer.example.com"
 client_id = "pgrst-cli"
+resource_prefix = "urn:postgrest:resource"
 
 [servers.a]
 url = "https://pgrst-a.example.com"
@@ -337,13 +357,36 @@ bar = "b"
         let config = Config::parse(source()).unwrap();
         let resolved = config.resolve("foo").unwrap();
         assert_eq!(resolved.server, "a");
-        assert_eq!(resolved.resource, "urn:startgate:resource:foo");
+        assert_eq!(resolved.resource, "urn:postgrest:resource:foo");
         assert_eq!(resolved.audience, "foo");
         assert_eq!(
             resolved.database_url().as_str(),
             "https://pgrst-a.example.com/foo"
         );
         assert_eq!(resolved.proxy.unwrap().scheme(), "socks5h");
+    }
+
+    #[test]
+    fn resource_prefix_is_configurable_and_validated() {
+        let custom = source().replace("urn:postgrest:resource", "urn:example:auth");
+        let config = Config::parse(&custom).unwrap();
+        assert_eq!(
+            config.resolve("foo").unwrap().resource,
+            "urn:example:auth:foo"
+        );
+        let missing = source().replace("resource_prefix = \"urn:postgrest:resource\"\n", "");
+        assert!(Config::parse(&missing).is_err());
+        for prefix in [
+            "https://example.com/resource",
+            "urn:",
+            "urn:example:",
+            "urn:example:resource?x=1",
+            "urn:example:resource#fragment",
+            "urn:example:resource ",
+        ] {
+            let invalid = source().replace("urn:postgrest:resource", prefix);
+            assert!(Config::parse(&invalid).is_err(), "accepted {prefix}");
+        }
     }
 
     #[test]

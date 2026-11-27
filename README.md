@@ -1,6 +1,6 @@
 # pgrst-cli
 
-`pgrst` 是一个面向内部工程师和 Coding Agent 的轻量级 PostgREST CLI。它负责 Startgate OIDC 登录、Resource 绑定的 Token、数据库到服务器的解析以及每服务器 SOCKS5 代理；PostgREST 查询语法保持原样。
+`pgrst` 是一个面向内部工程师和 Coding Agent 的轻量级 PostgREST CLI。它负责 OIDC Provider OIDC 登录、Resource 绑定的 Token、数据库到服务器的解析以及每服务器 SOCKS5 代理；PostgREST 查询语法保持原样。
 
 它不是 PostgreSQL Client，不调用 `curl`、`psql` 或 PostgREST SDK，也不需要部署额外服务。
 
@@ -48,8 +48,9 @@ cp config.example.toml ~/.config/pgrst/config.toml
 
 ```toml
 [auth]
-issuer = "https://startgate.example.com"
+issuer = "https://issuer.example.com"
 client_id = "pgrst-cli"
+resource_prefix = "urn:postgrest:resource"
 
 [servers.a]
 url = "https://pgrst-a.example.com"
@@ -63,7 +64,7 @@ foo = "a"
 bar = "b"
 ```
 
-Database name 同时是逻辑名称、URL path prefix、JWT audience 和 Startgate Resource name。例如 `foo` 对应 `/foo`、audience `foo` 和 `urn:startgate:resource:foo`。
+Database name 同时是逻辑名称、URL path prefix 和 JWT audience。`auth.resource_prefix` 是必填的 Resource URN 前缀，不包含结尾冒号；CLI 会追加 `:<database>`。例如前缀 `urn:postgrest:resource` 与数据库 `foo` 对应 `/foo`、audience `foo` 和 Resource `urn:postgrest:resource:foo`。内部系统的 URN 只写入本地配置，不需要出现在源码或公开文档中。
 
 配置加载后会立即校验未知字段、Database/Server 引用、保留名称、URL 和代理。Server URL 只允许根路径的 HTTP/HTTPS；生产环境必须使用 HTTPS。未配置 proxy 的 Server 始终直连，不读取 `HTTP_PROXY`、`HTTPS_PROXY` 或 `ALL_PROXY`，也不会继承其他 Server 的代理。OIDC 请求默认直连。
 
@@ -137,9 +138,9 @@ pgrst --non-interactive foo GET /sellers
 
 ## 测试与可选 E2E
 
-`cargo test` 使用临时目录及本地 Mock OIDC、HTTP 和 SOCKS5 服务，不依赖真实 Startgate、生产数据库或生产代理。
+`cargo test` 使用临时目录及本地 Mock OIDC、HTTP 和 SOCKS5 服务，不依赖真实 OIDC Provider、生产数据库或生产代理。
 
-需要验证真实测试环境时，部署隔离的 Startgate、Caddy、PostgREST `foo`/`bar`、PostgreSQL 和 SOCKS5 Proxy，使用专门的测试配置运行本页验收命令。必须额外确认：foo Token 无法访问 bar；缺失或错误 `aud` 的 JWT 被拒绝；写请求使用测试数据并得到调用者授权。真实 E2E 不是默认测试或本地 MVP 的完成条件。
+需要验证真实测试环境时，部署隔离的 OIDC Provider、Caddy、PostgREST `foo`/`bar`、PostgreSQL 和 SOCKS5 Proxy，使用专门的测试配置运行本页验收命令。必须额外确认：foo Token 无法访问 bar；缺失或错误 `aud` 的 JWT 被拒绝；写请求使用测试数据并得到调用者授权。真实 E2E 不是默认测试或本地 MVP 的完成条件。
 
 ## CI 与发布
 

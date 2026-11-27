@@ -292,14 +292,14 @@ mod tests {
             &metadata,
             "pgrst-cli",
             &redirect,
-            "urn:startgate:resource:foo",
+            "urn:postgrest:resource:foo",
         );
         let pairs = url
             .query_pairs()
             .collect::<std::collections::HashMap<_, _>>();
         assert_eq!(pairs.get("response_type").unwrap(), "code");
         assert_eq!(pairs.get("code_challenge_method").unwrap(), "S256");
-        assert_eq!(pairs.get("resource").unwrap(), "urn:startgate:resource:foo");
+        assert_eq!(pairs.get("resource").unwrap(), "urn:postgrest:resource:foo");
         assert_eq!(pairs.get("state").unwrap(), &flow.state.as_str());
         assert_eq!(pairs.get("nonce").unwrap(), &flow.nonce.as_str());
         let expected = URL_SAFE_NO_PAD.encode(Sha256::digest(flow.verifier().as_bytes()));

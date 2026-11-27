@@ -40,6 +40,7 @@ async fn complete_local_cli_acceptance() {
 [auth]
 issuer = "{}"
 client_id = "pgrst-cli"
+resource_prefix = "urn:postgrest:resource"
 
 [servers.proxied]
 url = "http://service.test:{}"
